@@ -1,3 +1,4 @@
+
 package org.alixar.daw2.JoseManuel.dwese_ticket_logger_webapp.controllers;
 
 import jakarta.validation.Valid;
@@ -7,8 +8,14 @@ import org.alixar.daw2.JoseManuel.dwese_ticket_logger_webapp.repositories.Provin
 import org.alixar.daw2.JoseManuel.dwese_ticket_logger_webapp.repositories.RegionRepository;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.MessageSource;
 import org.springframework.dao.DataAccessException;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
+import org.springframework.data.jpa.domain.Specification;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.validation.BindingResult;
@@ -19,56 +26,69 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
-import java.util.List;
 import java.util.Locale;
 import java.util.Optional;
 
 /**
  * Controlador que maneja las operaciones CRUD para la entidad Province.
- *
- * Usa ProvinceRepository para las provincias y RegionRepository para rellenar
- * el desplegable de regiones.
+ * Utiliza ProvinceRepository para gestionar las provincias y
+ * RegionRepository para cargar las regiones en los formularios.
  */
 @Controller
 @RequestMapping("/provinces")
 public class ProvinceController {
 
-    private static final Logger logger =
-            LoggerFactory.getLogger(ProvinceController.class);
+    private static final Logger logger = LoggerFactory.getLogger(ProvinceController.class);
 
-    private final ProvinceRepository provinceRepository;
-    private final RegionRepository regionRepository;
-    private final MessageSource messageSource;
+    @Autowired
+    private ProvinceRepository provinceRepository;
 
-    // Inyección por constructor.
-    public ProvinceController(ProvinceRepository provinceRepository, RegionRepository regionRepository,
-                              MessageSource messageSource) {
-        this.provinceRepository = provinceRepository;
-        this.regionRepository = regionRepository;
-        this.messageSource = messageSource;
-    }
+    @Autowired
+    private RegionRepository regionRepository;
+
+    @Autowired
+    private MessageSource messageSource;
 
     /**
-     * Lista todas las provincias.
+     * Lista las provincias ordenadas, paginadas y filtradas opcionalmente
+     * por nombre y/o región.
      */
     @GetMapping
-    public String listProvinces(Model model, Locale locale) {
-        logger.info("Solicitando la lista de todas las provincias...");
+    public String listProvinces(
+            @RequestParam(required = false) String name,
+            @RequestParam(required = false) Long regionId,
+            @RequestParam(defaultValue = "name") String sortField,
+            @RequestParam(defaultValue = "asc") String sortDir,
+            @RequestParam(defaultValue = "0") int page,
+            @RequestParam(defaultValue = "10") int size,
+            Model model, Locale locale) {
 
-        List<Province> listProvinces = null;
+        logger.info("Listando provincias: name={}, regionId={}, sort={} {}, page={}",
+                name, regionId, sortField, sortDir, page);
+
+        Page<Province> pageProvinces = null;
 
         try {
-            listProvinces = provinceRepository.findAll();
-            logger.info("Se han cargado {} provincias.", listProvinces.size());
+            Sort sort = Sort.by(Sort.Direction.fromString(sortDir), sortField);
+            Pageable pageable = PageRequest.of(page, size, sort);
+
+            Specification<Province> spec = ProvinceSpecifications.hasName(name)
+                    .and(ProvinceSpecifications.hasRegion(regionId));
+
+            pageProvinces = provinceRepository.findAll(spec, pageable);
+            model.addAttribute("listRegions", regionRepository.findAll());
+
         } catch (DataAccessException e) {
             logger.error("Error al listar las provincias: {}", e.getMessage());
-
             model.addAttribute("errorMessage",
-                    messageSource.getMessage(
-                            "msg.province-controller.list.error", null, locale));
+                    messageSource.getMessage("msg.province-controller.list.error", null, locale));
         }
 
-        model.addAttribute("listProvinces", listProvinces);
+        model.addAttribute("pageProvinces", pageProvinces);
+        model.addAttribute("name", name);
+        model.addAttribute("regionId", regionId);
+        model.addAttribute("sortField", sortField);
+        model.addAttribute("sortDir", sortDir);
 
         return "provinces/province";
     }
@@ -77,14 +97,13 @@ public class ProvinceController {
      * Muestra el formulario para crear una nueva provincia.
      */
     @GetMapping("/new")
-    public String showNewForm(Model model, RedirectAttributes redirectAttributes,
-                              Locale locale) {
+    public String showNewForm(Model model, RedirectAttributes redirectAttributes, Locale locale) {
+
         logger.info("Mostrando formulario para nueva provincia.");
 
         Province province = new Province();
         province.setRegion(new Region());
 
-        // Región vacía para que el formulario pueda enlazar region.id.
         model.addAttribute("province", province);
 
         return loadRegionsAndShowForm(model, redirectAttributes, locale);
@@ -95,32 +114,29 @@ public class ProvinceController {
      */
     @GetMapping("/edit")
     public String showEditForm(@RequestParam("id") Long id, Model model,
-                               RedirectAttributes redirectAttributes,
-                               Locale locale) {
+                               RedirectAttributes redirectAttributes, Locale locale) {
+
         logger.info("Mostrando formulario de edición para la provincia con ID {}", id);
 
         try {
-            Optional<Province> province = provinceRepository.findById(id);
+            Optional<Province> provinceOpt = provinceRepository.findById(id);
 
-            if (province.isEmpty()) {
+            if (provinceOpt.isEmpty()) {
                 logger.warn("No se encontró la provincia con ID {}", id);
 
                 redirectAttributes.addFlashAttribute("errorMessage",
-                        messageSource.getMessage(
-                                "msg.province-controller.edit.notFound", null, locale));
+                        messageSource.getMessage("msg.province-controller.edit.notFound", null, locale));
 
                 return "redirect:/provinces";
             }
 
-            model.addAttribute("province", province.get());
+            model.addAttribute("province", provinceOpt.get());
 
         } catch (DataAccessException e) {
-            logger.error("Error al obtener la provincia con ID {}: {}",
-                    id, e.getMessage());
+            logger.error("Error al obtener la provincia con ID {}: {}", id, e.getMessage());
 
             redirectAttributes.addFlashAttribute("errorMessage",
-                    messageSource.getMessage(
-                            "msg.province-controller.edit.error", null, locale));
+                    messageSource.getMessage("msg.province-controller.edit.error", null, locale));
 
             return "redirect:/provinces";
         }
@@ -134,8 +150,8 @@ public class ProvinceController {
     @PostMapping("/insert")
     public String insertProvince(@Valid @ModelAttribute("province") Province province,
                                  BindingResult result, Model model,
-                                 RedirectAttributes redirectAttributes,
-                                 Locale locale) {
+                                 RedirectAttributes redirectAttributes, Locale locale) {
+
         logger.info("Insertando nueva provincia con código {}", province.getCode());
 
         try {
@@ -146,11 +162,9 @@ public class ProvinceController {
             }
 
             if (provinceRepository.existsProvinceByCode(province.getCode())) {
-                logger.warn("El código de la provincia {} ya existe.",
-                        province.getCode());
+                logger.warn("El código de la provincia {} ya existe.", province.getCode());
 
-                result.rejectValue("code",
-                        "msg.province-controller.insert.codeExist");
+                result.rejectValue("code", "msg.province-controller.insert.codeExist");
 
                 return loadRegionsAndShowForm(model, redirectAttributes, locale);
             }
@@ -160,12 +174,10 @@ public class ProvinceController {
             logger.info("Provincia {} insertada con éxito.", province.getCode());
 
         } catch (DataAccessException e) {
-            logger.error("Error al insertar la provincia {}: {}",
-                    province.getCode(), e.getMessage());
+            logger.error("Error al insertar la provincia {}: {}", province.getCode(), e.getMessage());
 
             redirectAttributes.addFlashAttribute("errorMessage",
-                    messageSource.getMessage(
-                            "msg.province-controller.insert.error", null, locale));
+                    messageSource.getMessage("msg.province-controller.insert.error", null, locale));
         }
 
         return "redirect:/provinces";
@@ -177,8 +189,8 @@ public class ProvinceController {
     @PostMapping("/update")
     public String updateProvince(@Valid @ModelAttribute("province") Province province,
                                  BindingResult result, Model model,
-                                 RedirectAttributes redirectAttributes,
-                                 Locale locale) {
+                                 RedirectAttributes redirectAttributes, Locale locale) {
+
         logger.info("Actualizando provincia con ID {}", province.getId());
 
         try {
@@ -190,27 +202,25 @@ public class ProvinceController {
 
             if (provinceRepository.existsProvinceByCodeAndNotId(
                     province.getCode(), province.getId())) {
+
                 logger.warn("El código de la provincia {} ya existe para otra provincia.",
                         province.getCode());
 
-                result.rejectValue("code",
-                        "msg.province-controller.update.codeExist");
+                result.rejectValue("code", "msg.province-controller.update.codeExist");
 
                 return loadRegionsAndShowForm(model, redirectAttributes, locale);
             }
 
             provinceRepository.save(province);
 
-            logger.info("Provincia con ID {} actualizada con éxito.",
-                    province.getId());
+            logger.info("Provincia con ID {} actualizada con éxito.", province.getId());
 
         } catch (DataAccessException e) {
             logger.error("Error al actualizar la provincia con ID {}: {}",
                     province.getId(), e.getMessage());
 
             redirectAttributes.addFlashAttribute("errorMessage",
-                    messageSource.getMessage(
-                            "msg.province-controller.update.error", null, locale));
+                    messageSource.getMessage("msg.province-controller.update.error", null, locale));
         }
 
         return "redirect:/provinces";
@@ -221,8 +231,8 @@ public class ProvinceController {
      */
     @PostMapping("/delete")
     public String deleteProvince(@RequestParam("id") Long id,
-                                 RedirectAttributes redirectAttributes,
-                                 Locale locale) {
+                                 RedirectAttributes redirectAttributes, Locale locale) {
+
         logger.info("Eliminando provincia con ID {}", id);
 
         try {
@@ -231,50 +241,44 @@ public class ProvinceController {
             logger.info("Provincia con ID {} eliminada con éxito.", id);
 
         } catch (DataAccessException e) {
-            logger.error("Error al eliminar la provincia con ID {}: {}",
-                    id, e.getMessage());
+            logger.error("Error al eliminar la provincia con ID {}: {}", id, e.getMessage());
 
             redirectAttributes.addFlashAttribute("errorMessage",
-                    messageSource.getMessage(
-                            "msg.province-controller.delete.error", null, locale));
+                    messageSource.getMessage("msg.province-controller.delete.error", null, locale));
         }
 
         return "redirect:/provinces";
     }
 
     /**
-     * Comprueba que en el formulario se ha elegido una región.
-     *
-     * Si se deja la opción "-- Selecciona una región --",
-     * llega una Region con id null.
+     * Comprueba que en el formulario se ha seleccionado una región.
+     * Si no se selecciona ninguna, el identificador de la región será null.
      */
     private void checkRegionSelected(Province province, BindingResult result) {
-        if (province.getRegion() == null
-                || province.getRegion().getId() == null) {
+
+        if (province.getRegion() == null || province.getRegion().getId() == null) {
             result.rejectValue("region.id", "msg.province.region.notNull");
         }
     }
 
     /**
      * Carga las regiones para el desplegable y devuelve la vista del formulario.
-     *
-     * Si no se pueden cargar, vuelve al listado con un mensaje de error.
+     * Si ocurre un error al cargarlas, vuelve al listado con un mensaje de error.
      */
     private String loadRegionsAndShowForm(Model model,
                                           RedirectAttributes redirectAttributes,
                                           Locale locale) {
+
         try {
             model.addAttribute("listRegions", regionRepository.findAll());
 
             return "provinces/province-form";
 
         } catch (DataAccessException e) {
-            logger.error("Error al cargar las regiones para el formulario: {}",
-                    e.getMessage());
+            logger.error("Error al cargar las regiones para el formulario: {}", e.getMessage());
 
             redirectAttributes.addFlashAttribute("errorMessage",
-                    messageSource.getMessage(
-                            "msg.province-controller.regions.error", null, locale));
+                    messageSource.getMessage("msg.province-controller.regions.error", null, locale));
 
             return "redirect:/provinces";
         }
