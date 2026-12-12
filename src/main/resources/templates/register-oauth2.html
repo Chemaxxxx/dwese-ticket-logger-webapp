@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/head :: head ('Ticket Logger - Completar registro')}"></head>
+
+<body class="d-flex flex-column h-100">
+
+<!-- Fragmento del header -->
+<header th:replace="~{fragments/header :: header}"></header>
+
+<!-- Contenido principal -->
+<main class="flex-shrink-0 mt-5 pt-3">
+    <div class="container py-4">
+        <div class="row justify-content-center">
+            <div class="col-md-6">
+                <div class="card shadow-sm">
+                    <div class="card-body p-4">
+                        <div class="d-flex align-items-center gap-3 mb-3">
+                            <img th:src="${pending.avatarUrl != null ? pending.avatarUrl : '/images/avatar-default.svg'}"
+                                 src="/images/avatar-default.svg"
+                                 referrerpolicy="no-referrer"
+                                 onerror="this.onerror=null;this.src='/images/avatar-default.svg';"
+                                 alt="Avatar" class="oauth-avatar">
+                            <div>
+                                <h1 class="h4 mb-0">Completa tu registro</h1>
+                                <small class="text-muted">
+                                    Conectado con <strong th:text="${@oauth2Catalog.getDisplayName(pending.provider)}">Proveedor</strong>
+                                </small>
+                            </div>
+                        </div>
+
+                        <!-- Error de negocio (usuario o email ya existente) -->
+                        <div th:if="${errorMessage}" class="alert alert-danger" th:text="${errorMessage}"></div>
+
+                        <form th:action="@{/register/oauth2}" th:object="${oauth2RegisterForm}" method="post">
+                            <!-- Nombre de usuario -->
+                            <div class="mb-3">
+                                <label for="username" class="form-label">Nombre de usuario *</label>
+                                <input type="text" id="username" th:field="*{username}"
+                                       class="form-control"
+                                       th:classappend="${#fields.hasErrors('username')} ? 'is-invalid'"
+                                       required autofocus>
+                                <div class="invalid-feedback" th:if="${#fields.hasErrors('username')}"
+                                     th:errors="*{username}">Error en usuario</div>
+                                <div class="form-text">Puedes modificar el nombre propuesto si ya está en uso.</div>
+                            </div>
+
+                            <!-- Correo electrónico (readonly si el proveedor ya lo verificó) -->
+                            <div class="mb-3">
+                                <label for="email" class="form-label">Correo electrónico *</label>
+                                <input type="email" id="email" th:field="*{email}"
+                                       class="form-control"
+                                       th:classappend="${#fields.hasErrors('email')} ? 'is-invalid'"
+                                       th:readonly="${pending.emailVerified}"
+                                       required>
+                                <div class="invalid-feedback" th:if="${#fields.hasErrors('email')}"
+                                     th:errors="*{email}">Error en correo</div>
+                                <div class="form-text" th:if="${pending.emailVerified}">
+                                    Correo verificado por el proveedor (bloqueado).
+                                </div>
+                            </div>
+
+                            <div class="d-flex justify-content-between mt-4">
+                                <a th:href="@{/login}" class="btn btn-outline-secondary">Cancelar</a>
+                                <button type="submit" class="btn btn-primary">Crear cuenta y entrar</button>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</main>
+
+<!-- Fragmento del footer -->
+<footer th:replace="~{fragments/footer :: footer}"></footer>
+
+</body>
+</html>

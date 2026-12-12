@@ -1,20 +1,25 @@
 <!DOCTYPE html>
 <html xmlns:th="http://www.thymeleaf.org">
-<head th:replace="fragments/head :: head ('Ticket Logger - Login')"></head>
+<head th:replace="~{fragments/head :: head ('Ticket Logger - Login')}"></head>
 
 <body class="d-flex flex-column h-100">
 
 <!-- Fragmento del header -->
-<header th:replace="fragments/header :: header"></header>
+<header th:replace="~{fragments/header :: header}"></header>
 
 <!-- Contenido principal con el formulario de login -->
-<main class="flex-shrink-0">
+<main class="flex-shrink-0 mt-5 pt-3">
     <div class="container">
-        <h1 class="mt-5" th:text="#{spring.security.ui.login.title}"></h1>
+        <h1 class="mt-4" th:text="#{spring.security.ui.login.title}"></h1>
 
         <!-- Aviso de credenciales incorrectas -->
         <div th:if="${param.error}" class="alert alert-danger"
              th:text="#{spring.security.ui.login.error}"></div>
+
+        <!-- Aviso de error procedente de CustomOAuth2FailureHandler -->
+        <div th:if="${oauth2Error}" class="alert alert-danger"
+             th:text="${oauth2Error}"></div>
+
         <div class="row justify-content-center">
             <div class="col-md-6">
                 <form th:action="@{/login}" method="post" class="form-signin">
@@ -22,25 +27,42 @@
                     <!-- Campo de usuario -->
                     <div class="form-group mb-3">
                         <label th:for="username" th:text="#{spring.security.ui.login.username}"></label>
-                        <input type="text" id="username" name="username" class="form-control" th:placeholder="#{spring.security.ui.login.username}" required autofocus>
+                        <input type="text" id="username" name="username" class="form-control"
+                               th:placeholder="#{spring.security.ui.login.username}" required autofocus>
                     </div>
 
                     <!-- Campo de contraseña -->
                     <div class="form-group mb-3">
                         <label th:for="password" th:text="#{spring.security.ui.login.password}"></label>
-                        <input type="password" id="password" name="password" class="form-control" th:placeholder="#{spring.security.ui.login.password}" required>
+                        <input type="password" id="password" name="password" class="form-control"
+                               th:placeholder="#{spring.security.ui.login.password}" required>
                     </div>
 
                     <!-- Botón de envío -->
-                    <button class="btn btn-primary w-100" type="submit" th:text="#{spring.security.ui.login.submit}"></button>
+                    <button class="btn btn-primary w-100" type="submit"
+                            th:text="#{spring.security.ui.login.submit}"></button>
                 </form>
+
+                <!-- Bloque dinámico de proveedores OAuth2 activos -->
+                <div th:if="${providers != null and !#lists.isEmpty(@oauth2Catalog.activeRegistrations)}" class="mb-4">
+                    <hr class="my-4">
+                    <p class="text-center text-muted small mb-3">O continúa con</p>
+                    <div class="d-grid gap-2">
+                        <a th:each="reg : ${providers}"
+                           th:href="@{/oauth2/authorization/{id}(id=${reg.registrationId})}"
+                           th:class="'btn d-flex align-items-center justify-content-center gap-2 ' + ${@oauth2Catalog.getButtonClass(reg.registrationId)}">
+                            <i th:class="'bi ' + ${@oauth2Catalog.getIcon(reg.registrationId)}"></i>
+                            <span>Iniciar sesión con <strong th:text="${reg.clientName}">Proveedor</strong></span>
+                        </a>
+                    </div>
+                </div>
             </div>
         </div>
     </div>
 </main>
 
 <!-- Fragmento del footer -->
-<footer th:replace="fragments/footer :: footer"></footer>
+<footer th:replace="~{fragments/footer :: footer}"></footer>
 
 </body>
 </html>

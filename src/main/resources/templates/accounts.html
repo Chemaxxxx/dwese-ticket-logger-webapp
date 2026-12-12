@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/head :: head ('Ticket Logger - Cuentas vinculadas')}"></head>
+
+<body class="d-flex flex-column h-100">
+
+<header th:replace="~{fragments/header :: header}"></header>
+
+<main class="flex-shrink-0 mt-5 pt-3">
+    <div class="container py-4">
+        <div class="row justify-content-center">
+            <div class="col-lg-8">
+                <div class="d-flex justify-content-between align-items-center mb-4">
+                    <div>
+                        <h1 class="h3 mb-1">Cuentas vinculadas</h1>
+                        <p class="text-muted mb-0">
+                            Usuario: <strong th:text="${user.username}">admin</strong>
+                            <span th:if="${user.email != null}" th:text="' (' + ${user.email} + ')'"></span>
+                        </p>
+                    </div>
+                    <a th:href="@{/}" class="btn btn-outline-secondary">Volver al inicio</a>
+                </div>
+
+                <div th:if="${successMessage}" class="alert alert-success" th:text="${successMessage}"></div>
+                <div th:if="${errorMessage}" class="alert alert-danger" th:text="${errorMessage}"></div>
+
+                <!-- Identidades actualmente vinculadas -->
+                <div class="card shadow-sm mb-4">
+                    <div class="card-header bg-white">
+                        <h2 class="h5 mb-0">Identidades conectadas</h2>
+                    </div>
+                    <div class="card-body">
+                        <p th:if="${#lists.isEmpty(identities)}" class="text-muted mb-0">
+                            Todavía no tienes ninguna cuenta externa vinculada.
+                        </p>
+
+                        <div th:if="${!#lists.isEmpty(identities)}" class="list-group list-group-flush">
+                            <div th:each="identity : ${identities}"
+                                 class="list-group-item px-0 d-flex align-items-center justify-content-between">
+                                <div class="d-flex align-items-center gap-3">
+                                    <img th:src="${identity.avatarUrl != null ? identity.avatarUrl : '/images/avatar-default.svg'}"
+                                         src="/images/avatar-default.svg"
+                                         referrerpolicy="no-referrer"
+                                         onerror="this.onerror=null;this.src='/images/avatar-default.svg';"
+                                         alt="Avatar" class="oauth-avatar">
+                                    <div>
+                                        <div class="fw-semibold">
+                                            <i th:class="'bi me-1 ' + ${@oauth2Catalog.getIcon(identity.provider)}"></i>
+                                            <span th:text="${@oauth2Catalog.getDisplayName(identity.provider)}">Proveedor</span>
+                                        </div>
+                                        <div class="small text-muted">
+                                            <span th:text="${identity.providerUsername != null ? identity.providerUsername : identity.providerUserId}">usuario</span>
+                                            <span th:if="${identity.email != null}" th:text="' · ' + ${identity.email}"></span>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <form th:action="@{/accounts/unlink/{id}(id=${identity.id})}" method="post">
+                                    <button type="submit" class="btn btn-outline-danger btn-sm"
+                                            th:disabled="${!canUnlink}"
+                                            th:title="${!canUnlink ? 'No puedes desvincular tu único método de acceso sin tener contraseña local' : 'Desvincular cuenta'}">
+                                        Desvincular
+                                    </button>
+                                </form>
+                            </div>
+                        </div>
+
+                        <div th:if="${!canUnlink and !#lists.isEmpty(identities)}" class="form-text text-warning mt-2">
+                            Tu cuenta no tiene contraseña local: necesitas mantener al menos un proveedor vinculado para poder iniciar sesión.
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Proveedores disponibles para vincular -->
+                <div class="card shadow-sm" th:if="${!#lists.isEmpty(activeProviders)}">
+                    <div class="card-header bg-white">
+                        <h2 class="h5 mb-0">Vincular nueva cuenta</h2>
+                    </div>
+                    <div class="card-body">
+                        <div class="d-flex flex-wrap gap-2">
+                            <th:block th:each="prov : ${activeProviders}">
+                                <a th:if="${!#sets.contains(linkedProviders, prov)}"
+                                   th:href="@{/accounts/link/{provider}(provider=${prov})}"
+                                   th:class="'btn d-inline-flex align-items-center gap-2 ' + ${@oauth2Catalog.getButtonClass(prov)}">
+                                    <i th:class="'bi ' + ${@oauth2Catalog.getIcon(prov)}"></i>
+                                    <span>Vincular <strong th:text="${@oauth2Catalog.getDisplayName(prov)}">Proveedor</strong></span>
+                                </a>
+                            </th:block>
+                        </div>
+                        <p th:if="${#sets.size(linkedProviders) >= #lists.size(activeProviders)}" class="text-muted mb-0">
+                            Ya tienes vinculados todos los proveedores activos.
+                        </p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</main>
+
+<footer th:replace="~{fragments/footer :: footer}"></footer>
+
+</body>
+</html>

@@ -1,5 +1,7 @@
 package org.alixar.daw2.JoseManuel.dwese_ticket_logger_webapp.config;
 
+import org.alixar.daw2.JoseManuel.dwese_ticket_logger_webapp.handlers.CustomOAuth2FailureHandler;
+import org.alixar.daw2.JoseManuel.dwese_ticket_logger_webapp.handlers.CustomOAuth2SuccessHandler;
 import org.alixar.daw2.JoseManuel.dwese_ticket_logger_webapp.services.CustomUserDetailsService;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -32,32 +34,38 @@ public class SecurityConfig {
     }
 
     @Bean
-    public SecurityFilterChain securityFilterChain(HttpSecurity http) throws Exception {
+    public SecurityFilterChain securityFilterChain(
+            HttpSecurity http,
+            CustomOAuth2SuccessHandler customOAuth2SuccessHandler,
+            CustomOAuth2FailureHandler customOAuth2FailureHandler) throws Exception {
 
-
-        // Configuración de seguridad
         http
-                .authorizeHttpRequests(auth -> {
-
-                    auth
-                            .requestMatchers("/", "/hello").permitAll() // Acceso anónimo
-                            .requestMatchers("/admin").hasRole("ADMIN") // Solo ADMIN
-                            .requestMatchers("/regions", "/provinces", "/supermarkets", "/locations", "/categories").hasAnyRole("MANAGER", "ADMIN")
-                            .requestMatchers("/tickets").hasRole("NORMAL") // Solo USER
-                            .anyRequest().authenticated(); // Cualquier otra solicitud requiere autenticación
-                })
-                .formLogin(form -> {
-
-                    form
-                            .loginPage("/login")         // Página personalizada de login
-                            .defaultSuccessUrl("/")      // Redirige al inicio después del login
-                            .permitAll();                // Permite acceso a la página de login a todos los usuarios
-                })
-                .sessionManagement(session -> {
-
-                    session.sessionCreationPolicy(SessionCreationPolicy.IF_REQUIRED); // Usa sesiones cuando sea necesario
-                });
-
+                .authorizeHttpRequests(auth -> auth
+                        .requestMatchers("/", "/hello", "/login", "/register/**",
+                                "/css/**", "/img/**", "/error").permitAll()
+                        .requestMatchers("/admin/**").hasRole("ADMIN")
+                        .requestMatchers("/regions/**", "/provinces/**",
+                                "/locations/**").hasAnyRole("MANAGER", "ADMIN")
+                        .requestMatchers("/tickets/**").hasRole("USER")
+                        .anyRequest().authenticated()
+                )
+                .formLogin(form -> form
+                        .loginPage("/login")
+                        .defaultSuccessUrl("/", true)
+                        .permitAll()
+                )
+                .oauth2Login(oauth2 -> oauth2
+                        .loginPage("/login")
+                        .successHandler(customOAuth2SuccessHandler)
+                        .failureHandler(customOAuth2FailureHandler)
+                )
+                .logout(logout -> logout
+                        .logoutSuccessUrl("/login?logout")
+                        .permitAll()
+                )
+                .sessionManagement(session -> session
+                        .sessionCreationPolicy(SessionCreationPolicy.IF_REQUIRED)
+                );
 
         return http.build();
     }

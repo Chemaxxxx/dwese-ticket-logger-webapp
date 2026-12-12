@@ -16,3 +16,92 @@ main {
     padding: 1rem 0;
     text-align: center;
 }
+
+/* Botones de proveedores OAuth2
+-------------------------------------------------- */
+.btn-github {
+    background-color: #24292f;
+    border-color: #24292f;
+    color: #ffffff;
+}
+.btn-github:hover,
+.btn-github:focus,
+.btn-github:active {
+    background-color: #1b1f23;
+    border-color: #1b1f23;
+    color: #ffffff;
+}
+
+.btn-gitlab {
+    background-color: #fc6d26;
+    border-color: #fc6d26;
+    color: #ffffff;
+}
+.btn-gitlab:hover,
+.btn-gitlab:focus,
+.btn-gitlab:active {
+    background-color: #e24329;
+    border-color: #e24329;
+    color: #ffffff;
+}
+
+.btn-google {
+    background-color: #ffffff;
+    border-color: #dadce0;
+    color: #3c4043;
+}
+.btn-google:hover,
+.btn-google:focus,
+.btn-google:active {
+    background-color: #f8f9fa;
+    border-color: #c6c9ce;
+    color: #202124;
+}
+
+.btn-discord {
+    background-color: #5865f2;
+    border-color: #5865f2;
+    color: #ffffff;
+}
+.btn-discord:hover,
+.btn-discord:focus,
+.btn-discord:active {
+    background-color: #4752c4;
+    border-color: #4752c4;
+    color: #ffffff;
+}
+
+.btn-bitbucket {
+    background-color: #0052cc;
+    border-color: #0052cc;
+    color: #ffffff;
+}
+.btn-bitbucket:hover,
+.btn-bitbucket:focus,
+.btn-bitbucket:active {
+    background-color: #0747a6;
+    border-color: #0747a6;
+    color: #ffffff;
+}
+
+.btn-oauth-generic {
+    background-color: #6c757d;
+    border-color: #6c757d;
+    color: #ffffff;
+}
+.btn-oauth-generic:hover,
+.btn-oauth-generic:focus,
+.btn-oauth-generic:active {
+    background-color: #5c636a;
+    border-color: #5c636a;
+    color: #ffffff;
+}
+
+/* Avatar de cuentas vinculadas y registro OAuth2
+-------------------------------------------------- */
+.oauth-avatar {
+    width: 40px;
+    height: 40px;
+    object-fit: cover;
+    border-radius: 50%;
+}
