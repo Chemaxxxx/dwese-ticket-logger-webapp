@@ -29,7 +29,7 @@ services:
     volumes:
       - ./uploads:/app/uploads
 
-    phpmyadmin:
+  phpmyadmin:
     image: phpmyadmin:latest
     container_name: ticket-logger-phpmyadmin
     depends_on:
